@@ -1,687 +1,545 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MOOD CHECK 💕</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
-    <style>
-        /* ── Reset & Base ── */
-        *,
-        *::before,
-        *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOOD CHECK 💕</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-        :root {
-            --bg: #0a0010;
-            --pink: #ff6ec7;
-            --yellow: #ffe84d;
-            --cyan: #00eeff;
-            --purple: #b44fff;
-            --green: #39ff14;
-            --white: #f0e6ff;
-            --dark-card: #1a002e;
-        }
+    :root {
+      --bg: #0a0010;
+      --pink: #ff6ec7;
+      --yellow: #ffe84d;
+      --cyan: #00eeff;
+      --purple: #b44fff;
+      --green: #39ff14;
+      --white: #f0e6ff;
+      --card: #1a002e;
+    }
 
-        body {
-            font-family: 'Press Start 2P', monospace;
-            background: var(--bg);
-            color: var(--white);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            position: relative;
-        }
+    body {
+      font-family: 'Press Start 2P', monospace;
+      background: var(--bg);
+      color: var(--white);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
 
-        /* CRT scanline overlay */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background: repeating-linear-gradient(0deg,
-                    transparent,
-                    transparent 2px,
-                    rgba(0, 0, 0, 0.18) 2px,
-                    rgba(0, 0, 0, 0.18) 4px);
-            pointer-events: none;
-            z-index: 999;
-        }
+    /* CRT scanlines */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+      pointer-events: none;
+      z-index: 999;
+    }
 
-        /* CRT vignette */
-        body::after {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.7) 100%);
-            pointer-events: none;
-            z-index: 998;
-        }
+    /* CRT vignette */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.7) 100%);
+      pointer-events: none;
+      z-index: 998;
+    }
 
-        /* ── Starfield ── */
-        #stars {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-        }
+    canvas#stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 
-        .star {
-            position: absolute;
-            border-radius: 50%;
-            animation: twinkle var(--d, 2s) infinite alternate;
-        }
+    .hearts-container { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
 
-        @keyframes twinkle {
-            from {
-                opacity: 0.1;
-            }
+    /* ── Screen card ── */
+    .screen {
+      position: relative;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 38px 28px;
+      max-width: 620px;
+      width: 95%;
+      background: var(--card);
+      border: 4px solid var(--purple);
+      box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--pink), 0 0 40px rgba(180,79,255,0.5), inset 0 0 30px rgba(180,79,255,0.06);
+    }
+    .screen.active { display: flex; }
 
-            to {
-                opacity: 1;
-            }
-        }
+    /* corner diamonds */
+    .screen::before { content:'◆'; position:absolute; top:-14px; left:-14px; font-size:20px; color:var(--yellow); }
+    .screen::after  { content:'◆'; position:absolute; top:-14px; right:-14px; font-size:20px; color:var(--yellow); }
 
-        /* ── Main container ── */
-        .screen {
-            position: relative;
-            z-index: 10;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            gap: 28px;
-            padding: 40px 28px;
-            max-width: 640px;
-            width: 95%;
-            background: var(--dark-card);
-            border: 4px solid var(--purple);
-            box-shadow: 0 0 0 4px var(--bg),
-                0 0 0 8px var(--pink),
-                0 0 40px rgba(180, 79, 255, 0.5),
-                inset 0 0 30px rgba(180, 79, 255, 0.07);
-            image-rendering: pixelated;
-        }
+    /* ── Title ── */
+    .title { font-size: clamp(14px,4vw,22px); text-align:center; line-height:1.7; }
+    .title .line1 { color:var(--pink); text-shadow:0 0 12px var(--pink); }
+    .title .line2 { color:var(--cyan); font-size:0.65em; margin-top:8px; text-shadow:0 0 8px var(--cyan); }
 
-        .screen.active {
-            display: flex;
-        }
+    /* ── Question ── */
+    .question { font-size: clamp(9px,2.5vw,13px); color:var(--white); text-align:center; line-height:2.2; }
 
-        /* ── Pixel border corners ── */
-        .screen::before {
-            content: '◆';
-            position: absolute;
-            top: -14px;
-            left: -14px;
-            font-size: 20px;
-            color: var(--yellow);
-        }
+    /* ── Buttons ── */
+    .btn-row { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; }
 
-        .screen::after {
-            content: '◆';
-            position: absolute;
-            top: -14px;
-            right: -14px;
-            font-size: 20px;
-            color: var(--yellow);
-        }
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px,2.5vw,12px);
+      padding: 14px 24px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.08s;
+      letter-spacing: 1px;
+    }
+    .btn:active { transform: translateY(4px); }
 
-        /* ── Top label ── */
-        .insert-coin {
-            font-size: 8px;
-            color: var(--yellow);
-            letter-spacing: 2px;
-            animation: blink 1s step-end infinite;
-        }
+    .btn-yes { background:var(--pink); color:#1a0028; box-shadow:0 6px 0 #8b0057, 0 0 20px rgba(255,110,199,0.5); }
+    .btn-yes:hover { filter:brightness(1.2); }
 
-        @keyframes blink {
-            50% {
-                opacity: 0;
-            }
-        }
+    .btn-no  { background:var(--cyan); color:#001a1f; box-shadow:0 6px 0 #007080, 0 0 20px rgba(0,238,255,0.5); }
+    .btn-no:hover { filter:brightness(1.2); }
 
-        /* ── Title ── */
-        .title {
-            font-size: clamp(14px, 4vw, 22px);
-            text-align: center;
-            line-height: 1.7;
-        }
+    .btn-next { background:var(--yellow); color:#1a1400; box-shadow:0 5px 0 #8a7300; font-size:9px; }
+    .btn-next:hover { filter:brightness(1.15); }
 
-        .title .line1 {
-            color: var(--pink);
-            text-shadow: 0 0 12px var(--pink);
-        }
+    .btn-back { background:transparent; color:var(--purple); border:2px solid var(--purple); font-size:8px; padding:10px 18px; }
+    .btn-back:hover { background:rgba(180,79,255,0.1); }
 
-        .title .line2 {
-            color: var(--cyan);
-            font-size: 0.7em;
-            margin-top: 10px;
-            text-shadow: 0 0 8px var(--cyan);
-        }
+    /* ── Content card ── */
+    .content-card {
+      background: rgba(255,255,255,0.04);
+      border: 2px solid var(--purple);
+      padding: 24px 20px;
+      text-align: center;
+      width: 100%;
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
 
-        /* ── HP Bar (decorative) ── */
-        .hp-bar-wrap {
-            width: 100%;
-            text-align: left;
-        }
+    .praise-text {
+      font-size: clamp(9px,2.2vw,13px);
+      color: var(--pink);
+      line-height: 2.2;
+      text-shadow: 0 0 10px rgba(255,110,199,0.4);
+      animation: popIn 0.3s ease;
+    }
 
-        .hp-label {
-            font-size: 7px;
-            color: var(--green);
-            margin-bottom: 5px;
-        }
+    .joke-setup  { font-size:clamp(8px,2vw,11px); color:var(--cyan); line-height:2; }
+    .joke-punch  { font-size:clamp(8px,2vw,11px); color:var(--yellow); line-height:2; display:none; animation:popIn 0.3s ease; }
+    .joke-punch.revealed { display:block; }
 
-        .hp-bar {
-            height: 12px;
-            background: #222;
-            border: 2px solid var(--green);
-            position: relative;
-            overflow: hidden;
-        }
+    .reveal-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      background: transparent;
+      color: var(--green);
+      border: 2px solid var(--green);
+      padding: 8px 14px;
+      cursor: pointer;
+      animation: blink 1.2s step-end infinite;
+    }
+    .reveal-btn:hover { background:rgba(57,255,20,0.1); }
+    .reveal-btn.hidden { display:none; }
 
-        .hp-fill {
-            height: 100%;
-            width: 80%;
-            background: repeating-linear-gradient(90deg,
-                    var(--green) 0, var(--green) 14px,
-                    transparent 14px, transparent 18px);
-            animation: hpPulse 3s ease-in-out infinite;
-        }
+    /* ── Emoji strip ── */
+    .emoji-strip { font-size:20px; letter-spacing:6px; animation:float 2s ease-in-out infinite; }
 
-        @keyframes hpPulse {
+    /* ── Counter ── */
+    .counter { font-size:7px; color:rgba(255,255,255,0.3); }
 
-            0%,
-            100% {
-                opacity: 1
-            }
+    /* ── Animations ── */
+    @keyframes blink  { 50%{opacity:0} }
+    @keyframes float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    @keyframes popIn  { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+    @keyframes riseUp { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-100vh) scale(0.4)} }
+    @keyframes glitch {
+      0%,90%,100%{text-shadow:0 0 8px var(--cyan);transform:none}
+      91%{text-shadow:3px 0 var(--pink),-3px 0 var(--yellow);transform:translateX(2px)}
+      93%{text-shadow:-3px 0 var(--pink),3px 0 var(--yellow);transform:translateX(-2px)}
+      95%{text-shadow:0 0 8px var(--cyan);transform:none}
+    }
+    .glitch { animation:glitch 4s infinite; }
 
-            50% {
-                opacity: 0.6
-            }
-        }
-
-        /* ── Subtitle ── */
-        .question {
-            font-size: clamp(9px, 2.5vw, 13px);
-            color: var(--white);
-            text-align: center;
-            line-height: 2;
-        }
-
-        /* ── Buttons ── */
-        .btn-row {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .btn {
-            font-family: 'Press Start 2P', monospace;
-            font-size: clamp(9px, 2.5vw, 12px);
-            padding: 14px 26px;
-            border: none;
-            cursor: pointer;
-            position: relative;
-            transition: transform 0.08s, filter 0.08s;
-            letter-spacing: 1px;
-            image-rendering: pixelated;
-        }
-
-        .btn:active {
-            transform: translateY(4px);
-        }
-
-        .btn:focus {
-            outline: 2px dashed var(--yellow);
-            outline-offset: 4px;
-        }
-
-        .btn-yes {
-            background: var(--pink);
-            color: #1a0028;
-            box-shadow: 0 6px 0 #8b0057, 0 0 20px rgba(255, 110, 199, 0.6);
-        }
-
-        .btn-yes:hover {
-            filter: brightness(1.2);
-            box-shadow: 0 6px 0 #8b0057, 0 0 30px rgba(255, 110, 199, 0.9);
-        }
-
-        .btn-no {
-            background: var(--cyan);
-            color: #001a1f;
-            box-shadow: 0 6px 0 #007080, 0 0 20px rgba(0, 238, 255, 0.5);
-        }
-
-        .btn-no:hover {
-            filter: brightness(1.2);
-            box-shadow: 0 6px 0 #007080, 0 0 30px rgba(0, 238, 255, 0.9);
-        }
-
-        .btn-next {
-            background: var(--yellow);
-            color: #1a1400;
-            box-shadow: 0 5px 0 #8a7300, 0 0 18px rgba(255, 232, 77, 0.5);
-            font-size: 9px;
-        }
-
-        .btn-next:hover {
-            filter: brightness(1.15);
-        }
-
-        .btn-back {
-            background: transparent;
-            color: var(--purple);
-            border: 2px solid var(--purple);
-            font-size: 8px;
-            padding: 10px 18px;
-            box-shadow: 0 0 10px rgba(180, 79, 255, 0.3);
-        }
-
-        .btn-back:hover {
-            background: rgba(180, 79, 255, 0.1);
-        }
-
-        /* ── Content card (joke / praise) ── */
-        .content-card {
-            background: rgba(255, 255, 255, 0.04);
-            border: 2px solid var(--purple);
-            padding: 24px 20px;
-            text-align: center;
-            width: 100%;
-            min-height: 120px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 18px;
-            position: relative;
-        }
-
-        .joke-setup {
-            font-size: clamp(8px, 2vw, 11px);
-            color: var(--cyan);
-            line-height: 2;
-        }
-
-        .joke-punch {
-            font-size: clamp(8px, 2vw, 11px);
-            color: var(--yellow);
-            line-height: 2;
-            display: none;
-        }
-
-        .joke-punch.revealed {
-            display: block;
-            animation: popIn 0.3s ease;
-        }
-
-        .reveal-btn {
-            font-family: 'Press Start 2P', monospace;
-            font-size: 8px;
-            background: transparent;
-            color: var(--green);
-            border: 2px solid var(--green);
-            padding: 8px 14px;
-            cursor: pointer;
-            animation: blink 1.2s step-end infinite;
-        }
-
-        .reveal-btn:hover {
-            background: rgba(57, 255, 20, 0.1);
-        }
-
-        .reveal-btn.hidden {
-            display: none;
-        }
-
-        .praise-text {
-            font-size: clamp(9px, 2.2vw, 13px);
-            color: var(--pink);
-            line-height: 2.2;
-            text-shadow: 0 0 10px rgba(255, 110, 199, 0.5);
-        }
-
-        /* ── Score / emoji strip ── */
-        .emoji-strip {
-            font-size: 20px;
-            letter-spacing: 6px;
-            animation: float 2s ease-in-out infinite;
-        }
-
-        @keyframes float {
-
-            0%,
-            100% {
-                transform: translateY(0)
-            }
-
-            50% {
-                transform: translateY(-6px)
-            }
-        }
-
-        /* ── Screen label at bottom ── */
-        .screen-label {
-            font-size: 7px;
-            color: rgba(255, 255, 255, 0.25);
-            letter-spacing: 2px;
-        }
-
-        /* ── Pop-in animation ── */
-        @keyframes popIn {
-            from {
-                transform: scale(0.7);
-                opacity: 0;
-            }
-
-            to {
-                transform: scale(1);
-                opacity: 1;
-            }
-        }
-
-        /* ── Pixel hearts (YES screen) ── */
-        .hearts-container {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 5;
-            overflow: hidden;
-        }
-
-        .heart-particle {
-            position: absolute;
-            font-size: 18px;
-            animation: riseUp var(--dur, 3s) ease-in forwards;
-            left: var(--x, 50%);
-            bottom: -30px;
-            opacity: 0;
-        }
-
-        @keyframes riseUp {
-            0% {
-                opacity: 1;
-                transform: translateY(0) scale(1) rotate(0deg);
-            }
-
-            100% {
-                opacity: 0;
-                transform: translateY(-100vh) scale(0.4) rotate(30deg);
-            }
-        }
-
-        /* ── Glitch flicker (NO screen) ── */
-        .glitch {
-            animation: glitch 4s infinite;
-        }
-
-        @keyframes glitch {
-
-            0%,
-            90%,
-            100% {
-                text-shadow: 0 0 8px var(--cyan);
-                transform: none;
-            }
-
-            91% {
-                text-shadow: 3px 0 var(--pink), -3px 0 var(--yellow);
-                transform: translateX(2px);
-            }
-
-            93% {
-                text-shadow: -3px 0 var(--pink), 3px 0 var(--yellow);
-                transform: translateX(-2px);
-            }
-
-            95% {
-                text-shadow: 0 0 8px var(--cyan);
-                transform: none;
-            }
-        }
-    </style>
+    .heart-particle {
+      position:absolute; font-size:18px;
+      animation: riseUp var(--dur,3s) ease-in forwards;
+      left:var(--x,50%); bottom:-30px; opacity:0;
+    }
+  </style>
 </head>
-
 <body>
 
-    <!-- Starfield -->
-    <canvas id="stars"></canvas>
+<canvas id="stars"></canvas>
+<div class="hearts-container" id="heartsContainer"></div>
 
-    <!-- Hearts container -->
-    <div class="hearts-container" id="heartsContainer"></div>
+<!-- ══ LANDING ══ -->
+<div class="screen active" id="screenLanding">
+  <div class="title">
+    <div class="line1">MOOD CHECK</div>
+    <div class="line2">for you 💕</div>
+  </div>
+  <p class="question">HEY YOU! ♥<br/>HOW ARE YOU<br/>FEELING TODAY?</p>
+  <div class="btn-row">
+    <button class="btn btn-yes" onclick="goYes()">▶ HAPPY 😊</button>
+    <button class="btn btn-no"  onclick="goNo()">▶ SAD 😔</button>
+  </div>
+</div>
 
-    <!-- ═══════════════════════════════════ LANDING SCREEN ═══════════════════════════════════ -->
-    <div class="screen active" id="screenLanding">
+<!-- ══ HAPPY SCREEN ══ -->
+<div class="screen" id="screenYes">
+  <div class="title">
+    <div class="line1" style="color:var(--pink)">AWWW 💖</div>
+  </div>
+  <div class="emoji-strip">💖 ✨ 👑 ✨ 💖</div>
+  <div class="content-card">
+    <p class="praise-text" id="praiseText"></p>
+  </div>
 
+  <div class="btn-row">
+    <button class="btn btn-next" onclick="nextPraise()">▶ ANOTHER ONE 💕</button>
+    <button class="btn btn-back" onclick="goHome()">◀ BACK</button>
+  </div>
+</div>
 
-        <div class="title">
-            <div class="line1">MOOD CHECK</div>
-            <div class="line1">v1.0</div>
-            <div class="line2">for you 💕</div>
-        </div>
+<!-- ══ SAD SCREEN ══ -->
+<div class="screen" id="screenNo">
+  <div class="title">
+    <div class="line1 glitch" style="color:var(--cyan)">CHEER UP 😄</div>
+  </div>
+  <div class="content-card">
+    <p class="joke-setup" id="jokeSetup"></p>
+    <button class="reveal-btn" id="revealBtn" onclick="revealPunch()">▶ PRESS TO REVEAL</button>
+    <p class="joke-punch" id="jokePunch"></p>
+  </div>
 
-        <p class="question">
-            HEY YOU! ♥<br />
-            HOW ARE YOU<br />
-            FEELING TODAY?
-        </p>
+  <div class="btn-row">
+    <button class="btn btn-next" onclick="nextJoke()">▶ NEXT JOKE 😂</button>
+    <button class="btn btn-back" onclick="goHome()">◀ BACK</button>
+  </div>
+</div>
 
-        <div class="btn-row">
-            <button class="btn btn-yes" onclick="goYes()">▶ HAPPY 😊</button>
-            <button class="btn btn-no" onclick="goNo()">▶ SAD 😔</button>
-        </div>
+<script>
+// ── STARFIELD ──────────────────────────────────────────
+(function(){
+  const c = document.getElementById('stars');
+  const ctx = c.getContext('2d');
+  let w, h, stars=[];
+  function resize(){ w=c.width=innerWidth; h=c.height=innerHeight; }
+  addEventListener('resize', resize); resize();
+  for(let i=0;i<120;i++) stars.push({x:Math.random(),y:Math.random(),r:Math.random()*1.5+0.3,speed:Math.random()*0.0002+0.00005,alpha:Math.random(),da:(Math.random()*0.01+0.003)*(Math.random()<0.5?1:-1)});
+  const cols=['#ff6ec7','#00eeff','#ffe84d','#f0e6ff'];
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    stars.forEach(s=>{
+      s.alpha+=s.da; if(s.alpha<=0||s.alpha>=1)s.da*=-1;
+      s.y-=s.speed; if(s.y<0){s.y=1;s.x=Math.random();}
+      ctx.globalAlpha=Math.max(0,Math.min(1,s.alpha));
+      ctx.fillStyle=cols[Math.floor(Math.random()*4)];
+      ctx.fillRect(Math.floor(s.x*w),Math.floor(s.y*h),Math.ceil(s.r),Math.ceil(s.r));
+    });
+    ctx.globalAlpha=1; requestAnimationFrame(draw);
+  } draw();
+})();
 
+// ── SHUFFLE (Fisher-Yates) ─────────────────────────────
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
 
-    </div>
+// ── DATA: 100 COMPLIMENTS ─────────────────────────────
+const PRAISES_RAW = [
+  "You are absolutely, undeniably the best part of my every single day. 💖",
+  "The world is a better place because you exist in it. 🌍",
+  "Your smile could power an entire city. ⚡",
+  "You are the kind of person people write songs about. 🎵",
+  "Smart, funny, kind — you're basically a cheat code. 🎮",
+  "I am obsessed with every single thing about you. 💕",
+  "You make ordinary moments extraordinary just by being there. ✨",
+  "You are genuinely one of a kind. Nobody else is even close. 👑",
+  "Your laugh is my favourite sound in the entire universe. 🌌",
+  "I think about you and instantly everything feels okay. 🌸",
+  "You are so incredibly thoughtful. It blows my mind every time. 💭",
+  "You are the rarest, most wonderful person I have ever met. 🌟",
+  "Every day with you feels like the highlight reel of my life. 🎬",
+  "You are not just good — you are remarkably, wonderfully good. 🏆",
+  "Your kindness is one of the most attractive things about you. 💛",
+  "I would pick you every single time, in every single life. 💞",
+  "You make me feel like the luckiest person alive. 🍀",
+  "You are wildly capable of whatever you set your mind to. 🚀",
+  "Nobody makes me laugh the way you do. Nobody even comes close. 😂",
+  "You are beautiful in ways that are hard to even describe. 🌺",
+  "You have this energy that just lights up every room you walk into. 🌟",
+  "You are the most genuine person I know. No performance, just you. 💯",
+  "Your brain is incredible. The way you think is honestly fascinating. 🧠",
+  "You care so deeply about people. That is so rare and so precious. 💝",
+  "Every single thing you do, you do with so much heart. ❤️",
+  "You are so magnetic. People are just drawn to you naturally. 🧲",
+  "I am so proud of you every single day. You never stop amazing me. 🌠",
+  "You inspire me to be a better person just by being yourself. 🌱",
+  "You have a way of making everyone around you feel seen. That is a gift. 🎁",
+  "Your determination is genuinely breathtaking to watch. 💪",
+  "You are everything I did not even know I needed. 💖",
+  "The way you love people is unlike anything I have ever seen. 💌",
+  "You are hilarious. Like actually, genuinely, perfectly funny. 😆",
+  "I adore every weird little thing about you. Do not change a thing. 🥰",
+  "You are so patient and steady. I do not know how you do it. 🕊️",
+  "You are the kind of person I want on my team forever. 🤝",
+  "You light up my life in ways I could never fully put into words. ✨",
+  "You are way cooler than you think you are. Seriously. 😎",
+  "Your taste is impeccable. In everything. Always. 💅",
+  "You make even the boring stuff bearable. Honestly, fun. 🎈",
+  "I trust you more than I trust anyone. That means everything. 🔐",
+  "You give the absolute best advice. Every single time. 📖",
+  "You are so dependable. I always know you will show up. 🏅",
+  "Your hugs feel like home. I hope you know that. 🏡",
+  "You are deeply, fully, completely loved. Always. 💗",
+  "You have this quiet strength that absolutely floors me. 🗿",
+  "You handle hard things with so much grace. I respect you endlessly. 🙏",
+  "You have excellent taste in people. Present company included. 😏",
+  "You are an amazing human being. Full stop. No qualifiers needed. ✅",
+  "The fact that you exist makes the universe make more sense. 🌌",
+  "You are the reason I believe in good things. 🌈",
+  "Your creativity is something I genuinely marvel at. 🎨",
+  "You see the best in people even when they show you otherwise. That is rare. 💎",
+  "You are so emotionally intelligent. It is honestly impressive. 🧩",
+  "You are the person I want to call first, no matter what. 📱",
+  "You make me feel brave just by being beside me. 🦁",
+  "You deserve every good thing that is coming to you. 🎊",
+  "Your empathy is one of your superpowers. Never lose it. 💜",
+  "You are so much stronger than you know. I see it even when you do not. 🌊",
+  "You are my favourite person to do absolutely nothing with. 🛋️",
+  "You are the kind of person who makes people feel lucky to know you. 🍀",
+  "You genuinely have the best energy. Everyone can feel it. ⚡",
+  "You are endlessly interesting. I will never get bored of you. 🎭",
+  "You are so wonderfully, comfortably, entirely yourself. I love that. 🌻",
+  "You handle everything with so much dignity. I am in awe. 👏",
+  "You are so warm. Being around you feels like being in the sun. ☀️",
+  "You always know the right thing to say. It is a superpower. 🗣️",
+  "You have the best heart. Hands down. No competition. 💓",
+  "You are one of the most beautiful people I have ever known. 🌹",
+  "You are the thing I am most grateful for, every single day. 🙌",
+  "The way you show up for people is something I will always admire. 🌟",
+  "You are unforgettable. Truly. Nobody compares. 🏆",
+  "Your excitement about things you love is contagious and wonderful. 🎉",
+  "You are so full of love. It genuinely radiates from you. 💕",
+  "You make me feel seen in a way nobody else ever has. 👁️",
+  "You are doing so much better than you think. I promise. 🌱",
+  "You are worthy of every beautiful thing. No exceptions. 🌺",
+  "You are so thoughtful in everything you do. It never goes unnoticed. 💭",
+  "You are someone people feel lucky to have in their corner. 🥊",
+  "You are brave. Braver than you give yourself credit for. ⚔️",
+  "You are funny without even trying. It is honestly an art form. 🎭",
+  "You smell amazing and I will not apologise for saying it. 🌸",
+  "You are exactly who I want when things get hard. Exactly. 💪",
+  "You are clever in this quiet, deadly way that I absolutely love. 🧠",
+  "You make hard decisions look easy. That takes real courage. 🎯",
+  "You are so consistent with your love. That is everything. 📐",
+  "You have a soul that is genuinely difficult to put into words. 🌊",
+  "You are silly and serious in exactly the right amounts. Perfect balance. ⚖️",
+  "You make me feel like I can do anything. That is not nothing. 🚀",
+  "You are electric. Everyone in the room can tell. ⚡",
+  "You are everything good wrapped up in one incredibly wonderful person. 💫",
+  "You are my calm in every storm. Every single one. 🌧️☀️",
+  "You are the most wonderful surprise my life has ever had. 🎁",
+  "I like you more every single day. That is not an exaggeration. 📈",
+  "You are special. Not in a cliché way. In a real, rare, true way. 💎",
+  "You have made my world so much bigger and brighter. Thank you. 🌍✨",
+  "You are the person I want beside me for every adventure. 🗺️",
+  "You are enough. You have always been more than enough. 💯"
+];
 
+// ── DATA: 100 DAD JOKES ───────────────────────────────
+const JOKES_RAW = [
+  {s:"Why don't scientists trust atoms?", p:"Because they make up everything! 😂"},
+  {s:"I told my wife she was drawing her eyebrows too high.", p:"She looked surprised. 😏"},
+  {s:"What do you call a fake noodle?", p:"An IMPASTA! 🍝"},
+  {s:"I asked my dog what 2 minus 2 is.", p:"He said nothing. 🐶"},
+  {s:"Why did the scarecrow win an award?", p:"He was outstanding in his field! 🌾"},
+  {s:"I used to hate facial hair.", p:"But then it grew on me. 🧔"},
+  {s:"What do you call cheese that isn't yours?", p:"Nacho cheese! 🧀"},
+  {s:"I'm reading a book about anti-gravity.", p:"It's impossible to put down! 📚"},
+  {s:"Why did the bicycle fall over?", p:"Because it was two-tired! 🚲"},
+  {s:"What's a skeleton's least favourite room?", p:"The LIVING room! 💀"},
+  {s:"Why can't you give Elsa a balloon?", p:"Because she'll let it go! 🎈"},
+  {s:"What do you call a fish without eyes?", p:"A fsh! 🐟"},
+  {s:"Why did the math book look so sad?", p:"Because it had too many problems! 📖"},
+  {s:"What do you call a sleeping dinosaur?", p:"A dino-snore! 🦕"},
+  {s:"I only know 25 letters of the alphabet.", p:"I don't know why! 😂"},
+  {s:"What do you call a factory that makes okay products?", p:"A satisfactory! 🏭"},
+  {s:"Why couldn't the leopard play hide and seek?", p:"Because he was always spotted! 🐆"},
+  {s:"What do you call a man with no body and no nose?", p:"Nobody knows! 🤷"},
+  {s:"Did you hear about the restaurant on the moon?", p:"Great food, no atmosphere! 🌕"},
+  {s:"Why don't eggs tell jokes?", p:"They'd crack each other up! 🥚"},
+  {s:"I'm on a seafood diet.", p:"I see food and I eat it! 🍕"},
+  {s:"What do you call a bear with no teeth?", p:"A gummy bear! 🐻"},
+  {s:"Why did the golfer bring extra socks?", p:"In case he got a hole in one! ⛳"},
+  {s:"What's brown and sticky?", p:"A stick! 🪵"},
+  {s:"Why don't scientists trust atoms?", p:"They make up everything! ⚗️"},
+  {s:"What do you call a lazy kangaroo?", p:"A pouch potato! 🦘"},
+  {s:"Why did the coffee file a police report?", p:"It got mugged! ☕"},
+  {s:"How do you organise a space party?", p:"You planet! 🪐"},
+  {s:"What do you call a pony with a cough?", p:"A little hoarse! 🐴"},
+  {s:"Why don't oysters share?", p:"Because they're shellfish! 🦪"},
+  {s:"What did the ocean say to the beach?", p:"Nothing, it just waved! 🌊"},
+  {s:"Why did the tomato turn red?", p:"Because it saw the salad dressing! 🥗"},
+  {s:"What do you call a snowman with a six-pack?", p:"An abdominal snowman! ⛄"},
+  {s:"Why did the invisible man turn down the job?", p:"He couldn't see himself doing it! 👻"},
+  {s:"What do you call a sad cup of coffee?", p:"Depresso! ☕😔"},
+  {s:"Why did the crab never share?", p:"Because he was a little shellfish! 🦀"},
+  {s:"What do you call an alligator in a vest?", p:"An in-vest-igator! 🐊"},
+  {s:"Did you hear about the guy who invented Lifesavers?", p:"He made a mint! 🍬"},
+  {s:"Why did the hipster burn his tongue?", p:"He drank his coffee before it was cool! 😎"},
+  {s:"What do you call a pig that does karate?", p:"A pork chop! 🥷🐷"},
+  {s:"Why don't ants get sick?", p:"Because they have little anty-bodies! 🐜"},
+  {s:"What do you call a boomerang that won't come back?", p:"A stick! 🪵"},
+  {s:"I have a joke about construction.", p:"I'm still working on it! 🏗️"},
+  {s:"What do you call a fake stone in Ireland?", p:"A sham-rock! ☘️"},
+  {s:"Why did the stadium get hot after the game?", p:"All the fans left! 🏟️"},
+  {s:"What do you call a dinosaur that crashes their car?", p:"Tyrannosaurus wrecks! 🦖"},
+  {s:"Why do cows wear bells?", p:"Because their horns don't work! 🐄"},
+  {s:"What do you call a nosy pepper?", p:"Jalapeño business! 🌶️"},
+  {s:"Why did the picture go to jail?", p:"Because it was framed! 🖼️"},
+  {s:"What's a vampire's favourite fruit?", p:"A blood orange! 🧛"},
+  {s:"What do you call a dentist who doesn't like tea?", p:"Denis! 😄"},
+  {s:"Why do bees have sticky hair?", p:"Because they use a honeycomb! 🍯"},
+  {s:"What do you call a dog magician?", p:"A labracadabrador! 🐕✨"},
+  {s:"Why did the teacher wear sunglasses?", p:"Because her students were so bright! 🌞"},
+  {s:"What's the difference between a guitar and a fish?", p:"You can't tuna fish! 🎸🐟"},
+  {s:"Why are elevator jokes so good?", p:"They work on so many levels! 🛗"},
+  {s:"What do you call a belt made of watches?", p:"A waist of time! ⌚"},
+  {s:"Why did the computer go to the doctor?", p:"Because it had a virus! 💻🤧"},
+  {s:"What do you call a sheep with no head and no legs?", p:"A cloud! ☁️"},
+  {s:"Why don't skeletons fight each other?", p:"They don't have the guts! 💀"},
+  {s:"Why did the old man fall in the well?", p:"Because he couldn't see that well! 😄"},
+  {s:"What do you call cheese that is sad?", p:"Blue cheese! 😢🧀"},
+  {s:"Why did the golfer bring two pairs of pants?", p:"In case he got a hole in one! ⛳👖"},
+  {s:"What's a tree's favourite drink?", p:"Root beer! 🌳🍺"},
+  {s:"What do you call a man with a rubber toe?", p:"Roberto! 🦶"},
+  {s:"Why are ghosts terrible liars?", p:"Because you can see right through them! 👻"},
+  {s:"What did the janitor say when he jumped out of the closet?", p:"Supplies! 🧹😱"},
+  {s:"Why don't scientists trust atoms?", p:"Because they make up literally everything! ⚛️"},
+  {s:"What did one hat say to the other?", p:"You stay here, I'll go on ahead! 🎩"},
+  {s:"Why did the scarecrow become a successful politician?", p:"He was outstanding at spinning! 🌾🎭"},
+  {s:"What do you do with a sick boat?", p:"Take it to the dock! 🚢"},
+  {s:"What do you call a magic dog?", p:"A labracadabrador! 🐶✨"},
+  {s:"Why do we tell actors to 'break a leg'?", p:"Because every play has a cast! 🦵🎭"},
+  {s:"What musical instrument do you find in the bathroom?", p:"A tuba toothpaste! 🪥🎺"},
+  {s:"What did the zero say to the eight?", p:"Nice belt! 0️⃣8️⃣"},
+  {s:"Why did the banana go to the doctor?", p:"Because it wasn't peeling well! 🍌🤒"},
+  {s:"What's the best thing about Switzerland?", p:"I don't know, but the flag is a big plus! 🇨🇭"},
+  {s:"Why did the frog take the bus to work?", p:"His car got toad! 🐸🚌"},
+  {s:"What do you call a cow on a trampoline?", p:"A milkshake! 🐄🥤"},
+  {s:"Why did the cookie go to the doctor?", p:"Because it was feeling crummy! 🍪🤒"},
+  {s:"What do you call a very small Valentine?", p:"A valen-tiny! 💝"},
+  {s:"Why can't Cinderella play soccer?", p:"Because she always runs away from the ball! 👠⚽"},
+  {s:"What do you call a man who can't stop buying rugs?", p:"A floor enthusiast! 🪴"},
+  {s:"How do you catch a squirrel?", p:"Climb a tree and act like a nut! 🐿️"},
+  {s:"Why did the math teacher open a bakery?", p:"Because she could make a lot of dough! 🧮🍞"},
+  {s:"What did the grape say when stepped on?", p:"Nothing, it just let out a little wine! 🍇🍷"},
+  {s:"What do you call a detective who solves crimes accidentally?", p:"Sherlock Homes! 🔍🏡"},
+  {s:"Why did the broom win an award?", p:"It swept the competition! 🧹🏆"},
+  {s:"What do you call a rabbit who tells jokes?", p:"A funny bunny! 🐰😄"},
+  {s:"Why is it hard to explain puns to kleptomaniacs?", p:"They always take things literally! 😏"},
+  {s:"What do you call a sad strawberry?", p:"A blueberry! 🍓💙"},
+  {s:"Why did the fly fly?", p:"Because the spider spied 'er! 🕷️🦟"},
+  {s:"What do clouds wear under their clothes?", p:"Thunderwear! ⛈️👙"},
+  {s:"What do you call 1000 rabbits walking backwards?", p:"A receding hare line! 🐇"},
+  {s:"Why can't you trust the stairs?", p:"They're always up to something! 🪜"},
+  {s:"What's orange and sounds like a parrot?", p:"A carrot! 🥕🦜"},
+  {s:"Why did the scarecrow get promoted?", p:"He was outstanding in his field! 🌾📈"},
+  {s:"What do you call a sleeping bull?", p:"A bulldozer! 🐂😴"},
+  {s:"Did I tell you the joke about the roof?", p:"Never mind, it's over your head! 🏠😄"},
+];
 
-    <!-- ═══════════════════════════════════ YES SCREEN ════════════════════════════════════ -->
-    <div class="screen" id="screenYes">
+// ── SHUFFLE ENGINE ─────────────────────────────────────
+function ShuffleQueue(raw){
+  this.raw = raw;
+  this.queue = [];
+  this.idx = 0;
+  this.refill = function(){
+    this.queue = shuffle(this.raw);
+    this.idx = 0;
+  };
+  this.next = function(){
+    if(this.idx >= this.queue.length) this.refill();
+    return this.queue[this.idx++];
+  };
+  this.total = function(){ return this.raw.length; };
+  this.seen = function(){ return this.idx; };
+  this.refill();
+}
 
+const praiseQ = new ShuffleQueue(PRAISES_RAW);
+const jokeQ   = new ShuffleQueue(JOKES_RAW);
 
-        <div class="title">
-            <div class="line1" style="color:var(--pink)">AMAZING! 💖</div>
-        </div>
+// ── NAVIGATION ─────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
 
-        <div class="emoji-strip" id="praiseEmoji">💖 ✨ 👑 ✨ 💖</div>
+function goHome(){ showScreen('screenLanding'); stopHearts(); }
 
-        <div class="content-card">
-            <p class="praise-text" id="praiseText"></p>
-        </div>
+function goYes(){
+  showScreen('screenYes');
+  startHearts();
+  renderPraise();
+}
 
-        <div class="btn-row">
-            <button class="btn btn-next" onclick="nextPraise()">▶ NEXT COMPLIMENT</button>
-            <button class="btn btn-back" onclick="goHome()">◀ BACK</button>
-        </div>
+function goNo(){
+  showScreen('screenNo');
+  renderJoke();
+}
 
+// ── PRAISE ─────────────────────────────────────────────
+function renderPraise(){
+  document.getElementById('praiseText').textContent = praiseQ.next();
 
-    </div>
+}
+function nextPraise(){ renderPraise(); burstHearts(5); }
 
+// ── JOKES ──────────────────────────────────────────────
+function renderJoke(){
+  const j = jokeQ.next();
+  document.getElementById('jokeSetup').textContent = j.s;
+  document.getElementById('jokePunch').textContent = j.p;
+  document.getElementById('jokePunch').classList.remove('revealed');
+  document.getElementById('revealBtn').classList.remove('hidden');
 
-    <!-- ═══════════════════════════════════ NO SCREEN ════════════════════════════════════ -->
-    <div class="screen" id="screenNo">
+}
+function revealPunch(){
+  document.getElementById('jokePunch').classList.add('revealed');
+  document.getElementById('revealBtn').classList.add('hidden');
+}
+function nextJoke(){ renderJoke(); }
 
+// ── HEARTS ─────────────────────────────────────────────
+let heartInterval = null;
+const heartSymbols = ['💕','💖','💗','✨','⭐','🌸','💝'];
 
-        <div class="title">
-            <div class="line1 glitch" style="color:var(--cyan)">DAD JOKE 😅</div>
-        </div>
-
-        <div class="content-card">
-            <p class="joke-setup" id="jokeSetup"></p>
-            <button class="reveal-btn" id="revealBtn" onclick="revealPunch()">▶ PRESS TO REVEAL</button>
-            <p class="joke-punch" id="jokePunch"></p>
-        </div>
-
-        <div class="btn-row">
-            <button class="btn btn-next" onclick="nextJoke()">▶ NEXT JOKE</button>
-            <button class="btn btn-back" onclick="goHome()">◀ BACK</button>
-        </div>
-
-
-    </div>
-
-
-    <script>
-        // ─── STARFIELD ───────────────────────────────────────────────────────────────
-        (function () {
-            const canvas = document.getElementById('stars');
-            const ctx = canvas.getContext('2d');
-            let w, h, stars = [];
-
-            function resize() {
-                w = canvas.width = window.innerWidth;
-                h = canvas.height = window.innerHeight;
-            }
-            window.addEventListener('resize', resize);
-            resize();
-
-            for (let i = 0; i < 120; i++) {
-                stars.push({
-                    x: Math.random(), y: Math.random(),
-                    r: Math.random() * 1.5 + 0.3,
-                    speed: Math.random() * 0.0002 + 0.00005,
-                    alpha: Math.random(),
-                    da: (Math.random() * 0.01 + 0.003) * (Math.random() < 0.5 ? 1 : -1)
-                });
-            }
-
-            function draw() {
-                ctx.clearRect(0, 0, w, h);
-                stars.forEach(s => {
-                    s.alpha += s.da;
-                    if (s.alpha <= 0 || s.alpha >= 1) s.da *= -1;
-                    s.y -= s.speed;
-                    if (s.y < 0) { s.y = 1; s.x = Math.random(); }
-                    ctx.globalAlpha = Math.max(0, Math.min(1, s.alpha));
-                    ctx.fillStyle = ['#ff6ec7', '#00eeff', '#ffe84d', '#f0e6ff'][Math.floor(Math.random() * 4)];
-                    ctx.fillRect(Math.floor(s.x * w), Math.floor(s.y * h), Math.ceil(s.r), Math.ceil(s.r));
-                });
-                ctx.globalAlpha = 1;
-                requestAnimationFrame(draw);
-            }
-            draw();
-        })();
-
-        // ─── DATA ────────────────────────────────────────────────────────────────────
-        const praises = [
-            "You are literally the\nmain character of my\nheart. 💖",
-            "Scientists confirm:\nyou are 100% pure\nawesome sauce. 🏆",
-            "If you were a Pokémon\nyou'd be a legendary.\nOne of a kind! ⚡",
-            "The world loaded faster\nthis morning because\nyou exist in it. 🌍",
-            "Your laugh should be\nan 8-bit power-up\nsound effect. 🎵",
-            "You have +99 charisma,\n+99 intelligence &\n+99 cuteness stats. 📊",
-            "You are the final boss\nbut make it adorable.\nI'm obsessed. 👾",
-            "Warning: your smile\ncauses temporary\nhappiness overload. ⚠️",
-            "Achievement unlocked:\nbeing the absolute\nbest person ever. 🥇",
-            "I'd spend all my lives\non you. Every. Single.\nOne. 💕",
-            "Not even a cheat code\ncould make you more\nperfect. 🎮",
-            "You are the rarest\ndrop in the entire\ngame. 🌟"
-        ];
-
-        const jokes = [
-            { s: "Why don't scientists\ntrust atoms?", p: "Because they make\nup everything! 😂" },
-            { s: "I told my wife she was\ndrawing her eyebrows\ntoo high...", p: "She looked surprised. 😏" },
-            { s: "Why can't you trust\nan atom?", p: "They make up\nliterally everything. 🤭" },
-            { s: "What do you call a\nfake noodle?", p: "An IMPASTA! 🍝" },
-            { s: "I asked my dog what\n2 minus 2 is...", p: "He said nothing. 🐶" },
-            { s: "Why did the scarecrow\nwin an award?", p: "He was outstanding\nin his field! 🌾" },
-            { s: "I used to hate\nfacial hair...", p: "...but then it\ngrew on me. 🧔" },
-            { s: "What do you call\nchees that isn't\nyours?", p: "NACHO cheese! 🧀" },
-            { s: "I'm reading a book\nabout anti-gravity...", p: "It's impossible\nto put down! 📚" },
-            { s: "Did you hear about\nthe mathematician\nwho's afraid of...", p: "...negative numbers?\nHe'll stop at nothing! 🔢" },
-            { s: "Why did the bicycle\nfall over?", p: "Because it was\ntwo-tired! 🚲" },
-            { s: "What's a skeleton's\nleast favourite room?", p: "The LIVING room! 💀" },
-        ];
-
-        // ─── STATE ───────────────────────────────────────────────────────────────────
-        let praiseIdx = Math.floor(Math.random() * praises.length);
-        let jokeIdx = Math.floor(Math.random() * jokes.length);
-
-        // ─── NAVIGATION ──────────────────────────────────────────────────────────────
-        function showScreen(id) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-        }
-
-        function goHome() { showScreen('screenLanding'); stopHearts(); }
-
-        function goYes() {
-            praiseIdx = Math.floor(Math.random() * praises.length);
-            updatePraise();
-            showScreen('screenYes');
-            startHearts();
-        }
-
-        function goNo() {
-            jokeIdx = Math.floor(Math.random() * jokes.length);
-            updateJoke();
-            showScreen('screenNo');
-        }
-
-        // ─── PRAISE ──────────────────────────────────────────────────────────────────
-        function updatePraise() {
-            document.getElementById('praiseText').textContent = praises[praiseIdx];
-        }
-
-        function nextPraise() {
-            praiseIdx = (praiseIdx + 1) % praises.length;
-            updatePraise();
-            burstHearts(6);
-        }
-
-        // ─── JOKES ───────────────────────────────────────────────────────────────────
-        function updateJoke() {
-            const j = jokes[jokeIdx];
-            document.getElementById('jokeSetup').textContent = j.s;
-            document.getElementById('jokePunch').textContent = j.p;
-            document.getElementById('jokePunch').classList.remove('revealed');
-            document.getElementById('revealBtn').classList.remove('hidden');
-        }
-
-        function revealPunch() {
-            document.getElementById('jokePunch').classList.add('revealed');
-            document.getElementById('revealBtn').classList.add('hidden');
-        }
-
-        function nextJoke() {
-            jokeIdx = (jokeIdx + 1) % jokes.length;
-            updateJoke();
-        }
-
-        // ─── HEART PARTICLES ─────────────────────────────────────────────────────────
-        let heartInterval = null;
-
-        function burstHearts(n) {
-            const container = document.getElementById('heartsContainer');
-            const symbols = ['💕', '💖', '💗', '✨', '⭐', '🌸', '💝'];
-            for (let i = 0; i < n; i++) {
-                const el = document.createElement('div');
-                el.className = 'heart-particle';
-                el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
-                el.style.setProperty('--x', Math.random() * 100 + 'vw');
-                el.style.setProperty('--dur', (2 + Math.random() * 2) + 's');
-                container.appendChild(el);
-                el.addEventListener('animationend', () => el.remove());
-            }
-        }
-
-        function startHearts() {
-            burstHearts(10);
-            heartInterval = setInterval(() => burstHearts(3), 1200);
-        }
-
-        function stopHearts() {
-            clearInterval(heartInterval);
-            heartInterval = null;
-            document.getElementById('heartsContainer').innerHTML = '';
-        }
-    </script>
+function burstHearts(n){
+  const cont = document.getElementById('heartsContainer');
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className = 'heart-particle';
+    el.textContent = heartSymbols[Math.floor(Math.random()*heartSymbols.length)];
+    el.style.setProperty('--x', Math.random()*100+'vw');
+    el.style.setProperty('--dur', (2+Math.random()*2)+'s');
+    cont.appendChild(el);
+    el.addEventListener('animationend', ()=>el.remove());
+  }
+}
+function startHearts(){ burstHearts(10); heartInterval=setInterval(()=>burstHearts(3),1200); }
+function stopHearts(){ clearInterval(heartInterval); heartInterval=null; document.getElementById('heartsContainer').innerHTML=''; }
+</script>
 </body>
-
 </html>
